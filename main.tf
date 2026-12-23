@@ -209,7 +209,9 @@ resource "azuread_application" "worklytics" {
 resource "azuread_service_principal" "worklytics" {
   client_id = azuread_application.worklytics.client_id
 
-  owners = var.owners
+  # Do not set owners here. Use var.owners on the application so customers can
+  # delegate ongoing app registration changes after a one-time provisioner role;
+  # co-owning the enterprise app (SP) is not needed for federated blob access.
 }
 
 resource "azuread_application_federated_identity_credential" "worklytics" {
@@ -291,11 +293,4 @@ Write objects you want Worklytics to ingest into the container(s). Worklytics au
 Entra via workload identity federation as the GCP service account above, then reads (and may
 write ingest checkpoints to) those containers.
 EOT
-}
-
-resource "local_file" "todo" {
-  count = var.todos_as_local_files ? 1 : 0
-
-  filename = "TODO - configure import in worklytics.md"
-  content  = local.todo_content
 }

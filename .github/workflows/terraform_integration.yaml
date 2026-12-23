@@ -50,6 +50,14 @@ jobs:
                 source  = "hashicorp/azurerm"
                 version = "${{ matrix.azurerm_provider_version }}"
               }
+              azuread = {
+                source  = "hashicorp/azuread"
+                version = ">= 2.47"
+              }
+              local = {
+                source  = "hashicorp/local"
+                version = ">= 2.0"
+              }
             }
           }
           TFEOF
@@ -169,6 +177,7 @@ jobs:
         working-directory: examples/basic
         env:
           CI_RG: ${{ steps.rg.outputs.name }}
+          ENTRA_APP_CLIENT_ID: ${{ steps.terraform_apply.outputs.application_client_id }}
         run: |
           if [ -f terraform.tfstate ] || [ -f terraform.tfstate.backup ]; then
           PREFIX="ci-w8si-${GITHUB_RUN_ID}-"
@@ -192,16 +201,47 @@ jobs:
           if [ -n "${CI_RG}" ]; then
             az lock delete --name ci-rg-cannot-delete --resource-group "${CI_RG}" || true
           fi
-          terraform destroy -auto-approve \
-            -var="azure_subscription_id=${AZURE_SUBSCRIPTION_ID}" \
-            -var="azure_tenant_id=${ENTRA_ID_TENANT_ID}" \
-            -var="resource_group_name=${CI_RG}" \
-            -var="location=${LOCATION}" \
-            -var="worklytics_tenant_id=${{ steps.tenant.outputs.id }}" \
-            -var="worklytics_tenant_sa_email=${EXAMPLE_TENANT_SA_EMAIL}" \
-            -var="resource_name_prefix=${PREFIX}" \
-            -var="todos_as_local_files=false" \
+          DESTROY_ARGS=(
+            -var="azure_subscription_id=${AZURE_SUBSCRIPTION_ID}"
+            -var="azure_tenant_id=${ENTRA_ID_TENANT_ID}"
+            -var="resource_group_name=${CI_RG}"
+            -var="location=${LOCATION}"
+            -var="worklytics_tenant_id=${{ steps.tenant.outputs.id }}"
+            -var="worklytics_tenant_sa_email=${EXAMPLE_TENANT_SA_EMAIL}"
+            -var="resource_name_prefix=${PREFIX}"
+            -var="todos_as_local_files=false"
             "${OWNERS_ARGS[@]}"
+          )
+          resolve_entra_app_client_id() {
+            if [ -n "${ENTRA_APP_CLIENT_ID}" ]; then
+              echo "${ENTRA_APP_CLIENT_ID}"
+              return
+            fi
+            terraform output -raw application_client_id 2>/dev/null || true
+          }
+          destroy_failed() {
+            CLIENT_ID="$(resolve_entra_app_client_id)"
+            if [ -z "${CLIENT_ID}" ]; then
+              CLIENT_ID="$(terraform state show -no-color 'module.worklytics_import.azuread_application.worklytics' 2>/dev/null \
+                | sed -n 's/^[[:space:]]*client_id[[:space:]]*=[[:space:]]*"\(.*\)"/\1/p' | head -1)"
+            fi
+            if [ -z "${CLIENT_ID}" ]; then
+              echo "No Entra application client ID available for Graph cleanup." >&2
+              return 1
+            fi
+            echo "Deleting Entra app ${CLIENT_ID} so owned SP is removed before retrying destroy."
+            if az ad app delete --id "${CLIENT_ID}"; then
+              terraform state rm 'module.worklytics_import.azuread_service_principal.worklytics' 2>/dev/null || true
+              terraform state rm 'module.worklytics_import.azuread_application.worklytics' 2>/dev/null || true
+              return 0
+            fi
+            echo "Entra app delete failed; leaving service principal in state for a safe retry." >&2
+            return 1
+          }
+          if ! terraform destroy -auto-approve "${DESTROY_ARGS[@]}"; then
+            destroy_failed || true
+            terraform destroy -auto-approve "${DESTROY_ARGS[@]}"
+          fi
           fi
 
   # Branch protection requires a check named exactly "Terraform integration".
