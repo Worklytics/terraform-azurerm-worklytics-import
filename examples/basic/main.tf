@@ -42,7 +42,7 @@ module "worklytics_import" {
 }
 
 resource "local_file" "todo" {
-  count = var.write_todo_local_file ? 1 : 0
+  count = var.todos_as_local_files ? 1 : 0
 
   filename = "TODO - configure import in worklytics.md"
   content  = module.worklytics_import.todo_markdown

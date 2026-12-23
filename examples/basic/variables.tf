@@ -54,7 +54,7 @@ variable "owners" {
   default     = []
 }
 
-variable "write_todo_local_file" {
+variable "todos_as_local_files" {
   type        = bool
   description = "Whether to write module todo_markdown to a local markdown file in this example."
   default     = true

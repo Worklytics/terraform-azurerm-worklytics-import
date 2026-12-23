@@ -13,16 +13,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Removed `todos_as_outputs`; `todo_markdown` is always emitted.
 - Dropped `hashicorp/local` from module provider requirements.
 
-### Fixed
-- CI integration apply no longer assigns `owners` on the Entra service principal (avoids a
-  post-create Graph patch that failed with 403 for the GitHub OIDC principal).
-- Integration destroy deletes the Entra app registration when Terraform cannot remove the
-  service principal, so CI teardown succeeds without SP owners.
-- README badges and data-flow table render inline on GitHub and the Terraform Registry.
-
 ### Changed
+- `owners` applies only to the Entra application registration, not the service principal.
+  Application owners retain least-privilege control over federation settings; SP ownership
+  is not required for Worklytics blob import.
 - Document the module as published on the Terraform Registry. Remove the in-repo release helper;
   cutting tags is handled by shared tooling.
+
+### Fixed
+- Integration CI preserves the Entra app client ID through destroy and deletes the app when
+  Terraform cannot remove the service principal (GitHub OIDC teardown without SP owners).
+- README badges and data-flow table render inline on GitHub and the Terraform Registry.
 
 ## [0.1.0] - 2026-08-27
 

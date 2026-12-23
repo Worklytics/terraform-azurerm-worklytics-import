@@ -131,7 +131,11 @@ variable "blob_soft_delete_retention_days" {
 
 variable "owners" {
   type        = set(string)
-  description = "Object IDs set as owners of the Entra application created for Worklytics (not the service principal)."
+  description = <<-EOT
+    Object IDs set as owners of the Entra application (not the service principal).
+    Typical use: keep application owners who can update federation settings after
+    the principal that ran Terraform no longer needs Application Administrator.
+  EOT
   default     = []
 }
 

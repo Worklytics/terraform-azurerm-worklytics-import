@@ -209,8 +209,9 @@ resource "azuread_application" "worklytics" {
 resource "azuread_service_principal" "worklytics" {
   client_id = azuread_application.worklytics.client_id
 
-  # Owners belong on the application only. Setting owners here makes the azuread
-  # provider patch the SP after create; CI principals often lack that permission.
+  # Do not set owners here. Use var.owners on the application so customers can
+  # delegate ongoing app registration changes after a one-time provisioner role;
+  # co-owning the enterprise app (SP) is not needed for federated blob access.
 }
 
 resource "azuread_application_federated_identity_credential" "worklytics" {

@@ -155,7 +155,7 @@ jobs:
             -var="worklytics_tenant_id=${{ steps.tenant.outputs.id }}" \
             -var="worklytics_tenant_sa_email=${EXAMPLE_TENANT_SA_EMAIL}" \
             -var="resource_name_prefix=${PREFIX}" \
-            -var="write_todo_local_file=false" \
+            -var="todos_as_local_files=false" \
             "${OWNERS_ARGS[@]}"
           echo "storage_account_name=$(terraform output -raw storage_account_name)" >> "$GITHUB_OUTPUT"
           echo "storage_container_name=$(terraform output -raw storage_container_name)" >> "$GITHUB_OUTPUT"
@@ -209,7 +209,7 @@ jobs:
             -var="worklytics_tenant_id=${{ steps.tenant.outputs.id }}"
             -var="worklytics_tenant_sa_email=${EXAMPLE_TENANT_SA_EMAIL}"
             -var="resource_name_prefix=${PREFIX}"
-            -var="write_todo_local_file=false"
+            -var="todos_as_local_files=false"
             "${OWNERS_ARGS[@]}"
           )
           resolve_entra_app_client_id() {
